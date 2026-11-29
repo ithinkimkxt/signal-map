@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>СИГНАЛ — карта оповещений</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{--bg:#f3f3f0;--sf:#fff;--ink:#1c1c1e;--mut:#76787d;--line:#e3e3de;--map:#e9eae5;--grid:#dadbd5;--red:#e0342e;--green:#2f9e44;--gray:#a3a5aa;--f:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#131315;--sf:#1e1e21;--ink:#f1f1f2;--mut:#8d8f95;--line:#2c2c30;--map:#19191c;--grid:#252528;--red:#ff5b50;--green:#40c057;--gray:#5d5f65;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#131315;--sf:#1e1e21;--ink:#f1f1f2;--mut:#8d8f95;--line:#2c2c30;--map:#19191c;--grid:#252528;--red:#ff5b50;--green:#40c057;--gray:#5d5f65;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--f)}
+.app{max-width:1120px;margin:0 auto;padding:14px 14px 28px}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.logo{width:36px;height:36px;flex:none}
+h1{font:700 21px/1 var(--f);letter-spacing:.03em;margin:0}
+.sp{flex:1;min-width:8px}
+.badges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.online-pill{display:flex;align-items:center;gap:6px;background:var(--sf);border:1px solid var(--line);color:var(--mut);font-weight:500;font-size:13px;padding:6px 11px;border-radius:99px}
+.online-pill i{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+.online-pill b{color:var(--ink);font-weight:600}
+.pill{display:flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red);font-weight:600;font-size:14px;padding:7px 12px;border-radius:99px}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:b 1.6s ease-in-out infinite}
+@keyframes b{50%{opacity:.25}}
+.info-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--sf);color:var(--mut);font:600 15px/1 var(--f);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex:none;transition:color .15s,border-color .15s,transform .12s}
+.info-btn:hover{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 25%,var(--line))}
+.info-btn:active{transform:scale(.94)}
+.modal-bg{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.52);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{width:100%;max-width:500px;max-height:86vh;overflow-y:auto;background:var(--sf);border:1px solid var(--line);border-radius:20px;padding:18px 20px 20px;box-shadow:0 16px 48px rgba(0,0,0,.28);position:relative}
+.modal-hd{display:flex;align-items:center;gap:10px;padding-right:28px;margin-bottom:12px}
+.modal-hd svg{width:28px;height:28px;flex:none}
+.modal-hd h2{margin:0;font:700 18px/1.2 var(--f)}
+.modal-x{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--mut);font:500 19px/1 var(--f);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.modal-x:hover{color:var(--ink)}
+.modal-sec{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.modal-sec:first-of-type{margin-top:0;padding-top:0;border-top:0}
+.modal-sec h3{margin:0 0 6px;font:600 14px/1.3 var(--f);color:var(--ink)}
+.modal-sec p{margin:0;font-size:13.5px;line-height:1.5;color:var(--mut)}
+.leg-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:13px;line-height:1.4;color:var(--mut)}
+.leg-list li{display:flex;align-items:flex-start;gap:8px}
+.leg-dot{width:11px;height:11px;border-radius:50%;margin-top:3px;flex:none}
+.leg-list b{color:var(--ink);font-weight:600}
+.modal-warn{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:12.5px;line-height:1.45;color:var(--mut)}
+.row1{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{display:flex;align-items:center;gap:6px;flex:none;background:var(--sf);border:1px solid var(--line);border-radius:99px;padding:5px 11px 5px 5px;font-size:13px;cursor:pointer;user-select:none}
+.chip.off{opacity:.4}
+.ic{width:22px;height:22px;border-radius:50%;padding:4px;color:#fff;flex:none}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+@media(max-width:800px){.main{grid-template-columns:1fr}}
+.map{position:relative;background:var(--map);border-radius:18px;overflow:hidden;border:1px solid var(--line)}
+#lmap{width:100%;aspect-ratio:600/680;min-height:360px;max-height:80vh;background:var(--map);z-index:1;font-family:var(--f)}
+.leaflet-container{background:var(--map)!important;font-family:var(--f)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .osm-tiles{filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(75%)}}
+:root[data-theme="dark"] .osm-tiles{filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(75%)}
+.leaflet-control-attribution{font-size:10px!important;background:color-mix(in srgb,var(--sf) 75%,transparent)!important;color:var(--mut)!important;border-top-left-radius:8px}
+.leaflet-control-attribution a{color:var(--mut)!important}
+.zoom-ctl{position:absolute;right:12px;bottom:24px;z-index:500;display:flex;flex-direction:column;gap:6px}
+.zoom-ctl button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--sf);color:var(--ink);font:600 18px/1 var(--f);cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;padding:0}
+.zoom-ctl button:active{transform:scale(.95)}
+.geo-stat{position:absolute;left:12px;bottom:12px;z-index:500;background:color-mix(in srgb,var(--sf) 88%,transparent);border:1px solid var(--line);color:var(--mut);font:500 11px/1.2 var(--f);padding:5px 9px;border-radius:8px;backdrop-filter:blur(4px);pointer-events:none}
+.geo-stat.hide{display:none}
+.city-pin{display:flex;align-items:center;gap:5px;white-space:nowrap;pointer-events:none;transform:translate(-3px,-50%)}
+.city-pin i{width:4px;height:4px;border-radius:50%;background:var(--gray);display:block;flex:none;opacity:.75}
+.city-pin span{color:var(--mut);font:10.5px/1 var(--f);text-shadow:0 1px 2px var(--map),0 0 4px var(--map)}
+.sig-mk{position:relative;width:30px;height:30px;cursor:pointer}
+.sig-mk .pulse{position:absolute;inset:0;border-radius:50%;animation:p 2.2s ease-out infinite}
+.sig-mk .badge{position:relative;width:30px;height:30px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center}
+.sig-mk svg{width:15px;height:15px;color:#fff;display:block}
+@keyframes p{0%{transform:scale(.75);opacity:.55}100%{transform:scale(2.35);opacity:0}}
+.pop{position:absolute;width:248px;background:var(--sf);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:0 6px 24px rgba(0,0,0,.24);transform:translate(-50%,calc(-100% - 22px));display:none;z-index:600;pointer-events:auto}
+.pop b{font-size:15px;display:block;line-height:1.25}
+.pop .sub{font-size:12px;color:var(--ink);opacity:.8;margin-top:2px}
+.pop p{margin:4px 0 0;font-size:12px;color:var(--mut)}
+.pop .t{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:13px;font-weight:600;padding-right:18px}
+.pop .ic{width:26px;height:26px;padding:5px}
+.pop button{position:absolute;top:6px;right:8px;font-size:20px;line-height:1;border:0;background:none;color:var(--mut);cursor:pointer;padding:2px 4px}
+.panel{background:var(--sf);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
+.seg{display:flex;background:var(--bg);border-radius:99px;padding:3px}
+.seg button{border:0;background:none;font:500 13px var(--f);color:var(--mut);padding:5px 12px;border-radius:99px;cursor:pointer}
+.seg button.on{background:var(--sf);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.sync-lbl{font-size:12px;color:var(--mut);padding:4px 6px}
+.scroll{max-height:70vh;overflow-y:auto}
+.empty{padding:36px 18px;text-align:center;color:var(--mut);font-size:14px;line-height:1.45}
+.gh{padding:10px 14px 4px;font-size:12px;font-weight:600;color:var(--mut)}
+.it{display:flex;gap:11px;align-items:center;padding:10px 14px;cursor:pointer;border-top:1px solid var(--line)}
+.it.sel{background:var(--bg)}
+.it.old{opacity:.6}
+.it .ic{width:38px;height:38px;padding:8px}
+.bd{flex:1;min-width:0}
+.cn{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt{font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag{font-size:12px;color:var(--mut);white-space:nowrap}
+.note{color:var(--mut);font-size:12px;margin-top:12px;line-height:1.45}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-attention" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+<symbol id="i-danger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 2 1.5 5 1.5 8l8.5 5v2l-8.5-2-.5 4 2.5 2v1.5L12 21.5 8.5 22.5V21l2.5-2-.5-4L2 17v-2l8.5-5c0-3 .5-6 1.5-8z"/></symbol>
+<symbol id="i-alarm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17v-5a5 5 0 0 1 10 0v5M5 17h14v4H5zM12 2v2M4.5 5.5 6 7M19.5 5.5 18 7"/></symbol>
+<symbol id="i-fix" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-pvo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
+<symbol id="i-clear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/></symbol>
+<symbol id="i-fpv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M9 9 6 6M15 9l3-3M9 15l-3 3M15 15l3 3"/><circle cx="4.5" cy="4.5" r="2"/><circle cx="19.5" cy="4.5" r="2"/><circle cx="4.5" cy="19.5" r="2"/><circle cx="19.5" cy="19.5" r="2"/></symbol>
+<symbol id="i-missile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c3 3 4 7 4 11l-2 3h-4l-2-3c0-4 1-8 4-11zM8.5 13 5 16.5V20l4-2M15.5 13l3.5 3.5V20l-4-2M12 9h.01"/></symbol>
+</defs></svg>
+<div class="app">
+<div class="top">
+<svg class="logo" viewBox="0 0 32 32" aria-label="Логотип СИГНАЛ"><rect width="32" height="32" rx="9" fill="var(--red)"/><circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7"/><path d="M16 16V6a10 10 0 0 1 8.7 5z" fill="#fff" opacity=".35"/><path d="M16 16V6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="21.5" cy="20" r="2" fill="#fff"/></svg>
+<h1>СИГНАЛ</h1><div class="sp"></div>
+<div class="badges">
+<div class="online-pill" title="Пользователей онлайн"><i></i><b id="nOnline">1</b>&nbsp;на сайте</div>
+<div class="pill"><i></i><span id="nA">0</span>&nbsp;активных</div>
+<button class="info-btn" id="infoBtn" title="О проекте и обозначениях" aria-label="Информация о проекте">?</button>
+</div>
+</div>
+<div class="row1"><div class="chips" id="chips"></div></div>
+<div class="main">
+<div class="map" id="mapBox">
+<div id="lmap" role="region" aria-label="Карта оповещений по России"></div>
+<div class="geo-stat hide" id="geoStat">Загрузка границ...</div>
+<div class="zoom-ctl">
+<button id="zIn" title="Приблизить" aria-label="Приблизить">+</button>
+<button id="zOut" title="Отдалить" aria-label="Отдалить">−</button>
+<button id="zReset" title="Показать всю Россию" aria-label="Вся Россия" style="font-size:14px">⌂</button>
+</div>
+<div class="pop" id="pop"></div>
+</div>
+<div class="panel">
+<div class="ph"><div class="seg"><button id="fAll" class="on">Все</button><button id="fAct">Активные</button></div><span class="sync-lbl" id="syncLbl">Автообновление</span></div>
+<div class="scroll" id="list"></div>
+</div>
+</div>
+<div class="note">Оперативная карта оповещений по всей России. Метка гаснет по «отбою» (серый контур сохраняется 15 минут) или автоматически через 90 минут.</div>
+</div>
+<div class="modal-bg" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+<div class="modal">
+<button class="modal-x" id="infoClose" aria-label="Закрыть">&times;</button>
+<div class="modal-hd">
+<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--red)"/><circle cx="16" cy="16" r="10" fill="none" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="none" stroke="#fff" stroke-width="1.6" opacity=".7"/><path d="M16 16V6a10 10 0 0 1 8.7 5z" fill="#fff" opacity=".35"/><path d="M16 16V6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="21.5" cy="20" r="2" fill="#fff"/></svg>
+<h2 id="infoTitle">О проекте «СИГНАЛ»</h2>
+</div>
+<div class="modal-sec">
+<h3>Некоммерческий открытый сервис</h3>
+<p>«СИГНАЛ» — полностью некоммерческий информационный проект, созданный для быстрого и наглядного мониторинга обстановки по всей России. Все функции карты абсолютно бесплатны: на сайте нет рекламы, платных подписок или скрытых ограничений.</p>
+</div>
+<div class="modal-sec">
+<h3>Как устроена карта и цвета</h3>
+<ul class="leg-list">
+<li><span class="leg-dot" style="background:#d99a00"></span><span><b>Жёлтая подсветка</b> — «Внимание БПЛА» или фиксация беспилотника (режим повышенной готовности).</span></li>
+<li><span class="leg-dot" style="background:#e0342e"></span><span><b>Красная подсветка</b> — «Опасность / Тревога БПЛА», «Опасность FPV», «Ракетная опасность».</span></li>
+<li><span class="leg-dot" style="background:#1c7ed6"></span><span><b>Без подсветки территории (только значок)</b> — «Работа ПВО» с указанием города или района.</span></li>
+<li><span class="leg-dot" style="background:#8d8f95"></span><span><b>Серая подсветка</b> — «Отбой тревоги» (сохраняется на карте 15 минут после отбоя, затем очищается).</span></li>
+</ul>
+<p style="margin-top:8px">Если в сообщении указан конкретный район — подсвечивается только его административная граница; если район не уточнён — подсвечивается весь регион до выяснения.</p>
+</div>
+<div class="modal-sec">
+<h3>Источники и актуальность</h3>
+<p>Данные обновляются автоматически на основе публикаций официальных каналов МЧС, региональных администраций и экстренных служб. Время жизни активной метки без сообщения об отбое составляет 90 минут.</p>
+</div>
+<div class="modal-warn">Сервис носит справочно-информационный характер и не заменяет государственные системы оповещения населения (единый номер 112, уличные сирены, экстренные SMS-рассылки МЧС).</div>
+</div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+/* Настройки источника данных (рядом с index.html) */
+var DATA_URL="./alerts.json";
+var ONLINE_URL="./online.json";
+var POLL_MS=15000;
+var TTL=90;
+var CLEAR_TTL=15;
+
+var TYPES={
+attention:{l:"Внимание БПЛА",c:"#d99a00",zone:"yellow"},
+danger:{l:"Опасность БПЛА",c:"#a11d1d",zone:"red"},
+alarm:{l:"Тревога БПЛА",c:"#d92d20",zone:"red"},
+fix:{l:"Фиксация БПЛА",c:"#0c8599",zone:"yellow"},
+pvo:{l:"Работа ПВО",c:"#1c7ed6",zone:"none"},
+clear:{l:"Отбой тревоги",c:"#2f9e44",zone:"gray"},
+fpv:{l:"Опасность FPV",c:"#a11d1d",zone:"red"},
+missile:{l:"Ракетная опасность",c:"#a11d1d",zone:"red"}
+};
+var ZONE_COLORS={
+yellow:"#d99a00",
+red:"#e0342e",
+gray:"#8d8f95"
+};
+var KEYS=Object.keys(TYPES);
+
+/* Полный справочник координат: все 89 субъектов РФ (центры/столицы) + крупные города по всей России */
+var COORDS={
+/* Города федерального значения */
+"Москва":[37.6173,55.7558],
+"Санкт-Петербург":[30.3351,59.9343],
+"Севастополь":[33.5224,44.6166],
+
+/* Республики (24) */
+"Республика Адыгея":[40.1006,44.6098],"Майкоп":[40.1006,44.6098],
+"Республика Алтай":[85.9603,51.9581],"Горно-Алтайск":[85.9603,51.9581],
+"Республика Башкортостан":[55.9587,54.7388],"Уфа":[55.9587,54.7388],"Стерлитамак":[55.9501,53.6304],"Салават":[55.9244,53.3614],
+"Республика Бурятия":[107.5846,51.8348],"Улан-Удэ":[107.5846,51.8348],
+"Республика Дагестан":[47.5047,42.9849],"Махачкала":[47.5047,42.9849],"Дербент":[48.2899,42.0578],"Каспийск":[47.6392,42.8816],
+"Донецкая Народная Республика":[37.8029,48.0159],"Донецк":[37.8029,48.0159],"Мариуполь":[37.5494,47.0958],
+"Республика Ингушетия":[44.8017,43.1675],"Магас":[44.8017,43.1675],"Назрань":[44.7634,43.2259],
+"Кабардино-Балкарская Республика":[43.6071,43.4853],"Нальчик":[43.6071,43.4853],
+"Республика Калмыкия":[44.2698,46.3078],"Элиста":[44.2698,46.3078],
+"Карачаево-Черкесская Республика":[42.0468,44.2269],"Черкесск":[42.0468,44.2269],
+"Республика Карелия":[34.3469,61.7850],"Петрозаводск":[34.3469,61.7850],
+"Республика Коми":[50.8364,61.6688],"Сыктывкар":[50.8364,61.6688],"Ухта":[53.6836,63.5670],"Воркута":[64.0609,67.4988],
+"Республика Крым":[34.1024,44.9521],"Симферополь":[34.1024,44.9521],"Керчь":[36.4674,45.3562],"Ялта":[34.1663,44.4952],"Евпатория":[33.3676,45.1904],"Феодосия":[35.3824,45.0319],"Джанкой":[34.3933,45.7092],
+"Луганская Народная Республика":[39.3078,48.5740],"Луганск":[39.3078,48.5740],
+"Республика Марий Эл":[47.8908,56.6343],"Йошкар-Ола":[47.8908,56.6343],
+"Республика Мордовия":[45.1839,54.1874],"Саранск":[45.1839,54.1874],
+"Республика Саха (Якутия)":[129.7322,62.0278],"Якутск":[129.7322,62.0278],"Нерюнгри":[124.7244,56.6581],"Мирный":[113.9778,62.5353],
+"Республика Северная Осетия — Алания":[44.6818,43.0246],"Владикавказ":[44.6818,43.0246],"Моздок":[44.6581,43.7453],
+"Республика Татарстан":[49.1064,55.7961],"Казань":[49.1064,55.7961],"Набережные Челны":[52.3958,55.7436],"Нижнекамск":[51.8245,55.6366],"Альметьевск":[52.2971,54.9014],"Елабуга":[52.0558,55.7575],
+"Республика Тыва":[94.4378,51.7191],"Кызыл":[94.4378,51.7191],
+"Удмуртская Республика":[53.2069,56.8526],"Ижевск":[53.2069,56.8526],"Воткинск":[53.9872,57.0486],"Глазов":[52.6584,58.1394],
+"Республика Хакасия":[91.4424,53.7211],"Абакан":[91.4424,53.7211],
+"Чеченская Республика":[45.6949,43.3178],"Грозный":[45.6949,43.3178],
+"Чувашская Республика":[47.2519,56.1463],"Чебоксары":[47.2519,56.1463],"Новочебоксарск":[47.4791,56.1101],
+
+/* Края (9) */
+"Алтайский край":[83.7769,53.3481],"Барнаул":[83.7769,53.3481],"Бийск":[85.2072,52.5394],"Рубцовск":[81.2078,51.5011],
+"Забайкальский край":[113.5010,52.0336],"Чита":[113.5010,52.0336],
+"Камчатский край":[158.6435,53.0370],"Петропавловск-Камчатский":[158.6435,53.0370],
+"Краснодарский край":[38.9753,45.0355],"Краснодар":[38.9753,45.0355],"Сочи":[39.7231,43.5855],"Новороссийск":[37.7687,44.7239],"Армавир":[41.1234,44.9959],"Анапа":[37.3169,44.8950],"Ейск":[38.2739,46.7114],"Туапсе":[39.0764,44.0975],"Геленджик":[38.0768,44.5610],
+"Красноярский край":[92.8932,56.0153],"Красноярск":[92.8932,56.0153],"Норильск":[88.2027,69.3558],"Ачинск":[90.4939,56.2694],
+"Пермский край":[56.2294,58.0105],"Пермь":[56.2294,58.0105],"Березники":[56.8200,59.4091],
+"Приморский край":[131.8855,43.1155],"Владивосток":[131.8855,43.1155],"Уссурийск":[131.9458,43.7972],"Находка":[132.8735,42.8138],
+"Ставропольский край":[41.9691,45.0445],"Ставрополь":[41.9691,45.0445],"Пятигорск":[43.0594,44.0486],"Кисловодск":[42.7169,43.9086],"Невинномысск":[41.9422,44.6328],
+"Хабаровский край":[135.0719,48.4802],"Хабаровск":[135.0719,48.4802],"Комсомольск-на-Амуре":[137.0079,50.5499],
+
+/* Области (48) */
+"Амурская область":[127.5272,50.2906],"Благовещенск":[127.5272,50.2906],
+"Архангельская область":[40.5158,64.5399],"Архангельск":[40.5158,64.5399],"Северодвинск":[39.8302,64.5635],
+"Астраханская область":[48.0336,46.3479],"Астрахань":[48.0336,46.3479],
+"Белгородская область":[36.5873,50.5954],"Белгород":[36.5873,50.5954],"Старый Оскол":[37.8417,51.2967],"Шебекино":[36.8906,50.4067],"Валуйки":[38.1069,50.2094],"Грайворон":[35.6761,50.4789],
+"Брянская область":[34.3634,53.2436],"Брянск":[34.3634,53.2436],"Клинцы":[32.2367,52.7536],"Новозыбков":[31.9353,52.5336],"Стародуб":[32.7611,52.5831],
+"Владимирская область":[40.4066,56.1291],"Владимир":[40.4066,56.1291],"Ковров":[41.3192,56.3572],"Муром":[42.0526,55.5792],
+"Волгоградская область":[44.5133,48.7080],"Волгоград":[44.5133,48.7080],"Волжский":[44.7797,48.7858],"Камышин":[45.4017,50.0828],
+"Вологодская область":[39.8915,59.2205],"Вологда":[39.8915,59.2205],"Череповец":[37.9092,59.1266],
+"Воронежская область":[39.2003,51.6608],"Воронеж":[39.2003,51.6608],"Россошь":[39.5744,50.1972],"Борисоглебск":[42.0850,51.3669],"Лиски":[39.4981,50.9844],
+"Запорожская область":[35.3653,46.8489],"Мелитополь":[35.3653,46.8489],"Бердянск":[36.7844,46.7556],
+"Ивановская область":[40.9739,57.0003],"Иваново":[40.9739,57.0003],"Шуя":[41.3886,56.8486],
+"Иркутская область":[104.2810,52.2869],"Иркутск":[104.2810,52.2869],"Братск":[101.6142,56.1514],"Ангарск":[103.8886,52.5444],
+"Калининградская область":[20.4522,54.7104],"Калининград":[20.4522,54.7104],
+"Калужская область":[36.2612,54.5138],"Калуга":[36.2612,54.5138],"Обнинск":[36.6101,55.0968],
+"Кемеровская область — Кузбасс":[86.0868,55.3547],"Кемеровская область":[86.0868,55.3547],"Кемерово":[86.0868,55.3547],"Новокузнецк":[87.1360,53.7575],
+"Кировская область":[49.6680,58.6036],"Киров":[49.6680,58.6036],
+"Костромская область":[40.9269,57.7679],"Кострома":[40.9269,57.7679],
+"Курганская область":[65.3411,55.4410],"Курган":[65.3411,55.4410],
+"Курская область":[36.1874,51.7304],"Курск":[36.1874,51.7304],"Суджа":[35.2706,51.1906],"Железногорск":[35.3536,52.3333],"Курчатов":[35.6542,51.6606],"Рыльск":[34.6828,51.5681],"Льгов":[35.2636,51.6661],
+"Ленинградская область":[30.8222,59.5652],"Гатчина":[30.1283,59.5651],"Выборг":[28.7497,60.7105],"Усть-Луга":[28.4167,59.6833],"Кириши":[32.0167,59.4500],
+"Липецкая область":[39.5992,52.6088],"Липецк":[39.5992,52.6088],"Елец":[38.5017,52.6239],
+"Магаданская область":[150.8086,59.5612],"Магадан":[150.8086,59.5612],
+"Московская область":[37.5542,55.4312],"Подольск":[37.5542,55.4312],"Химки":[37.4437,55.8970],"Балашиха":[37.9581,55.8094],"Коломна":[38.7783,55.0794],"Серпухов":[37.4111,54.9158],"Раменское":[38.2303,55.5669],
+"Мурманская область":[33.0749,68.9707],"Мурманск":[33.0749,68.9707],"Оленегорск":[33.2667,68.1500],"Североморск":[33.4167,69.0667],
+"Нижегородская область":[44.0059,56.3269],"Нижний Новгород":[44.0059,56.3269],"Дзержинск":[43.4619,56.2389],"Арзамас":[43.8408,55.3867],
+"Новгородская область":[31.2698,58.5228],"Великий Новгород":[31.2698,58.5228],
+"Новосибирская область":[82.9204,55.0302],"Новосибирск":[82.9204,55.0302],
+"Омская область":[73.3682,54.9893],"Омск":[73.3682,54.9893],
+"Оренбургская область":[55.0970,51.7682],"Оренбург":[55.0970,51.7682],"Орск":[58.4742,51.2294],
+"Орловская область":[36.0696,52.9707],"Орёл":[36.0696,52.9707],"Ливны":[37.6067,52.4253],
+"Пензенская область":[45.0183,53.1959],"Пенза":[45.0183,53.1959],
+"Псковская область":[28.3325,57.8193],"Псков":[28.3325,57.8193],"Великие Луки":[30.5253,56.3403],
+"Ростовская область":[39.7015,47.2357],"Ростов-на-Дону":[39.7015,47.2357],"Таганрог":[38.8969,47.2362],"Шахты":[40.2144,47.7091],"Новочеркасск":[40.0936,47.4222],"Волгодонск":[42.1514,47.5136],"Морозовск":[41.8258,48.3522],"Миллерово":[40.3983,48.9228],
+"Рязанская область":[39.7419,54.6295],"Рязань":[39.7419,54.6295],
+"Самарская область":[50.1002,53.1959],"Самара":[50.1002,53.1959],"Тольятти":[49.4221,53.5078],"Сызрань":[48.4681,53.1557],
+"Саратовская область":[46.0343,51.5336],"Саратов":[46.0343,51.5336],"Энгельс":[46.1222,51.4989],"Балаково":[47.7839,52.0394],
+"Сахалинская область":[142.7380,46.9591],"Южно-Сахалинск":[142.7380,46.9591],
+"Свердловская область":[60.5975,56.8389],"Екатеринбург":[60.5975,56.8389],"Нижний Тагил":[59.9722,57.9101],
+"Смоленская область":[32.0453,54.7826],"Смоленск":[32.0453,54.7826],"Вязьма":[34.2953,55.2103],
+"Тамбовская область":[41.4523,52.7212],"Тамбов":[41.4523,52.7212],"Мичуринск":[40.4931,52.8978],
+"Тверская область":[35.9119,56.8587],"Тверь":[35.9119,56.8587],"Ржев":[34.3278,56.2625],
+"Томская область":[84.9476,56.4846],"Томск":[84.9476,56.4846],
+"Тульская область":[37.6173,54.1931],"Тула":[37.6173,54.1931],"Новомосковск":[38.2911,54.0111],
+"Тюменская область":[65.5343,57.1530],"Тюмень":[65.5343,57.1530],
+"Ульяновская область":[48.3866,54.3142],"Ульяновск":[48.3866,54.3142],"Димитровград":[49.6186,54.2139],
+"Херсонская область":[34.8003,46.1750],"Геническ":[34.8003,46.1750],"Скадовск":[32.9108,46.1153],
+"Челябинская область":[61.4026,55.1599],"Челябинск":[61.4026,55.1599],"Магнитогорск":[58.9794,53.4072],
+"Ярославская область":[39.8938,57.6261],"Ярославль":[39.8938,57.6261],"Рыбинск":[38.8428,58.0486],
+
+/* Автономная область и автономные округа (5) */
+"Еврейская автономная область":[132.9239,48.7946],"Биробиджан":[132.9239,48.7946],
+"Ненецкий автономный округ":[53.0069,67.6380],"Нарьян-Мар":[53.0069,67.6380],
+"Ханты-Мансийский автономный округ — Югра":[69.0189,61.0032],"Ханты-Мансийск":[69.0189,61.0032],"Сургут":[73.3962,61.2540],"Нижневартовск":[76.5697,60.9344],
+"Чукотский автономный округ":[177.5103,64.7337],"Анадырь":[177.5103,64.7337],
+"Ямало-Ненецкий автономный округ":[66.6145,66.5298],"Салехард":[66.6145,66.5298],"Новый Уренгой":[76.6792,66.0847]
+};
+
+/* Опорные города для отображения на карте при отдалении/приближении */
+var BASE_PINS=[
+"Москва","Санкт-Петербург","Севастополь","Калининград","Мурманск","Архангельск",
+"Белгород","Курск","Брянск","Воронеж","Ростов-на-Дону","Краснодар","Сочи","Волгоград",
+"Астрахань","Ставрополь","Махачкала","Нижний Новгород","Казань","Самара","Саратов",
+"Пермь","Екатеринбург","Челябинск","Тюмень","Сургут","Омск","Новосибирск","Красноярск",
+"Иркутск","Якутск","Чита","Благовещенск","Хабаровск","Владивосток","Южно-Сахалинск","Петропавловск-Камчатский"
+];
+
+/* Кеш и загрузка реальных административных границ GeoJSON из OpenStreetMap Nominatim */
+var GEO_CACHE_KEY="signal_osm_geojson_v4";
+var geoMem={};
+var geoPending={};
+var geoQueue=[];
+var geoBusy=false;
+try{
+var saved=localStorage.getItem(GEO_CACHE_KEY);
+if(saved)geoMem=JSON.parse(saved)||{};
+}catch(err){}
+
+function saveGeoCache(){
+try{localStorage.setItem(GEO_CACHE_KEY,JSON.stringify(geoMem));}catch(err){}
+}
+
+var pendingCount=0;
+function setGeoLoading(delta){
+pendingCount=Math.max(0,pendingCount+delta);
+var el=document.getElementById("geoStat");
+if(pendingCount>0){
+el.textContent="Загрузка границ ("+pendingCount+")...";
+el.classList.remove("hide");
+}else{
+el.classList.add("hide");
+}
+}
+
+function buildOsmAttempts(e){
+var isDist=(e.areaType==="district");
+var attempts=[];
+if(isDist){
+if(e.city&&e.region){
+attempts.push({county:e.city,state:e.region});
+attempts.push({city:e.city,state:e.region});
+attempts.push({q:e.city+", "+e.region});
+}else if(e.city){
+attempts.push({q:e.city+", Россия"});
+}
+}else{
+var reg=e.region||e.city;
+if(reg){
+attempts.push({state:reg});
+attempts.push({city:reg});
+attempts.push({q:reg+", Россия"});
+}
+}
+return attempts;
+}
+
+function queryNominatim(params){
+var url="https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&polygon_threshold=0.002&limit=5&countrycodes=ru";
+Object.keys(params).forEach(function(k){
+url+="&"+encodeURIComponent(k)+"="+encodeURIComponent(params[k]);
+});
+return fetch(url,{headers:{"Accept-Language":"ru"}})
+.then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+.then(function(arr){
+if(!Array.isArray(arr))return null;
+for(var i=0;i<arr.length;i++){
+var item=arr[i];
+if(item&&item.geojson&&(item.geojson.type==="Polygon"||item.geojson.type==="MultiPolygon")){
+return item.geojson;
+}
+}
+return null;
+});
+}
+
+function fetchAttempts(attempts,idx){
+if(idx>=attempts.length)return Promise.resolve(null);
+return queryNominatim(attempts[idx])
+.then(function(gj){
+if(gj)return gj;
+return new Promise(function(res){setTimeout(res,350);}).then(function(){
+return fetchAttempts(attempts,idx+1);
+});
+})
+.catch(function(){
+return new Promise(function(res){setTimeout(res,350);}).then(function(){
+return fetchAttempts(attempts,idx+1);
+});
+});
+}
+
+function processGeoQueue(){
+if(geoBusy||!geoQueue.length)return;
+geoBusy=true;
+var task=geoQueue.shift();
+fetchAttempts(task.attempts,0).then(function(gj){
+if(gj){
+geoMem[task.key]=gj;
+saveGeoCache();
+}
+delete geoPending[task.key];
+setGeoLoading(-1);
+render();
+setTimeout(function(){
+geoBusy=false;
+processGeoQueue();
+},450);
+});
+}
+
+function geoCacheKey(e){
+var isDist=(e.areaType==="district");
+return isDist?("d:"+(e.region||"")+":"+(e.city||"")):("r:"+(e.region||e.city||""));
+}
+
+function ensureGeoBoundary(e){
+var key=geoCacheKey(e);
+if(!key||key==="r:"||key==="d::")return null;
+if(geoMem[key])return geoMem[key];
+if(geoPending[key])return null;
+var attempts=buildOsmAttempts(e);
+if(!attempts.length)return null;
+geoPending[key]=true;
+setGeoLoading(1);
+geoQueue.push({key:key,attempts:attempts});
+processGeoQueue();
+return null;
+}
+
+/* Определение координат для любого события по всей России */
+function resolveCoords(e){
+if(typeof e.lon==="number"&&typeof e.lat==="number"&&isFinite(e.lon)&&isFinite(e.lat)){
+return [e.lon,e.lat];
+}
+if(Array.isArray(e.coords)&&e.coords.length===2){
+return e.coords;
+}
+var candidates=[
+e.city,
+(e.city||"").replace(/\s+(район|р-н|городской округ|г\.о\.|муниципальный округ)$/i,"").trim(),
+e.region
+];
+for(var i=0;i<candidates.length;i++){
+var name=candidates[i];
+if(name&&COORDS[name])return COORDS[name];
+}
+/* Нечёткий поиск по началу названия субъекта или города */
+var probe=(e.region||e.city||"").toLowerCase();
+if(probe.length>=4){
+var keys=Object.keys(COORDS);
+for(var j=0;j<keys.length;j++){
+if(keys[j].toLowerCase().indexOf(probe)===0)return COORDS[keys[j]];
+}
+}
+return null;
+}
+
+var events=[],filter="all",sel=null,off={};
+function now(){return Date.now()}
+
+function areaId(e){
+return (e.areaType==="district"?"d":"r")+":"+(e.region||"")+":"+(e.city||"");
+}
+
+function active(e){
+if(!TYPES[e.type])return false;
+if(e.type==="clear"||now()-e.t>=TTL*60000)return false;
+var aid=areaId(e);
+return !events.some(function(c){
+return c.type==="clear"&&c.t>e.t&&(areaId(c)===aid||(c.region&&c.region===e.region&&c.areaType!=="district"));
+});
+}
+
+function isZoneVisible(e){
+var cfg=TYPES[e.type];
+if(!cfg||cfg.zone==="none")return false;
+var aid=areaId(e);
+if(e.type==="clear"){
+var newer=events.some(function(x){return areaId(x)===aid&&x.t>e.t});
+if(newer)return false;
+return (now()-e.t)<CLEAR_TTL*60000;
+}
+return active(e);
+}
+
+function live(e){
+if(!TYPES[e.type])return false;
+if(e.type==="clear")return (now()-e.t)<CLEAR_TTL*60000;
+return active(e);
+}
+
+function ago(t){var m=Math.round((now()-t)/60000);return m<1?"только что":m<60?m+" мин назад":Math.floor(m/60)+" ч "+(m%60)+" мин назад"}
+function ico(type,col){return '<svg class="ic" viewBox="0 0 24 24" style="background:'+col+'"><use href="#i-'+type+'"/></svg>'}
+
+/* Карта всей России с возможностью свободного перемещения и масштабирования */
+var lmap=L.map("lmap",{
+center:[58.0,56.0],
+zoom:3,
+minZoom:2,
+maxZoom:14,
+zoomControl:false,
+worldCopyJump:false
+});
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+subdomains:"abc",
+maxZoom:19,
+className:"osm-tiles",
+attribution:"&copy; OpenStreetMap"
+}).addTo(lmap);
+
+var zoneLayer=L.layerGroup().addTo(lmap);
+var cityLayer=L.layerGroup().addTo(lmap);
+var markerLayer=L.layerGroup().addTo(lmap);
+
+document.getElementById("zIn").onclick=function(){lmap.zoomIn()};
+document.getElementById("zOut").onclick=function(){lmap.zoomOut()};
+document.getElementById("zReset").onclick=function(){lmap.setView([62.0,92.0],3)};
+
+function chips(){
+var box=document.getElementById("chips");box.innerHTML="";
+KEYS.forEach(function(k){
+var d=document.createElement("div");
+d.className="chip"+(off[k]?" off":"");
+d.innerHTML=ico(k,TYPES[k].c)+TYPES[k].l;
+d.onclick=function(){off[k]=!off[k];chips();render()};
+box.appendChild(d);
+});
+}
+
+function positionPopup(e){
+var P=document.getElementById("pop");
+if(!e){P.style.display="none";return}
+var c=resolveCoords(e);
+if(!c){P.style.display="none";return}
+var pt=lmap.latLngToContainerPoint([c[1],c[0]]);
+var box=document.getElementById("mapBox");
+var w=box.clientWidth,h=box.clientHeight;
+if(pt.x<-40||pt.x>w+40||pt.y<0||pt.y>h+60){
+P.style.display="none";
+return;
+}
+var lx=Math.min(w-130,Math.max(130,pt.x));
+var ly=Math.max(145,pt.y);
+P.style.left=lx+"px";
+P.style.top=ly+"px";
+P.style.display="block";
+}
+
+var currentSelEvent=null;
+function popup(e){
+currentSelEvent=e;
+var P=document.getElementById("pop");
+if(!e){P.style.display="none";return}
+var T=TYPES[e.type];
+var title=e.city||e.region||"Неизвестный район";
+var reg=e.region&&e.region!==title?e.region:"";
+var scopeTxt=e.type==="pvo"
+?("Без подсветки территории"+(reg?" · "+reg:""))
+:(e.areaType==="district"?("Подсвечен район"+(reg?" · "+reg:"")):"Район не уточнён · подсвечен весь регион");
+P.innerHTML='<button aria-label="Закрыть">\u00d7</button><div class="t">'+ico(e.type,live(e)?T.c:"#a3a5aa")+'<span></span></div><b></b><div class="sub"></div><p></p>';
+P.querySelector(".t span").textContent=T.l;
+P.querySelector("b").textContent=title;
+P.querySelector(".sub").textContent=scopeTxt;
+P.querySelector("p").textContent=ago(e.t)+" \u00b7 "+(e.src||"официальный источник");
+P.querySelector("button").onclick=function(ev){ev.stopPropagation();sel=null;render()};
+positionPopup(e);
+}
+
+lmap.on("move zoom",function(){if(currentSelEvent)positionPopup(currentSelEvent)});
+lmap.on("click",function(){if(sel){sel=null;render()}});
+
+function item(e){
+var T=TYPES[e.type],d=document.createElement("div");
+var title=e.city||e.region||"Регион РФ";
+var regSuffix=(e.areaType==="district"&&e.region&&e.region!==title)?" ("+e.region+")":"";
+d.className="it"+(sel===e.id?" sel":"")+(live(e)?"":" old");
+d.innerHTML=ico(e.type,live(e)?T.c:"#a3a5aa")+'<div class="bd"><div class="cn"></div><div class="mt"></div></div><span class="ag"></span>';
+d.querySelector(".cn").textContent=title+regSuffix;
+d.querySelector(".mt").textContent=T.l+" \u00b7 "+(e.src||"официальный источник");
+d.querySelector(".ag").textContent=ago(e.t).replace(" назад","");
+d.onclick=function(){
+sel=e.id;
+var c=resolveCoords(e);
+if(c)lmap.panTo([c[1],c[0]],{animate:true});
+render();
+};
+return d;
+}
+
+function render(){
+zoneLayer.clearLayers();
+cityLayer.clearLayers();
+markerLayer.clearLayers();
+
+var list=events.slice().sort(function(a,b){return b.t-a.t}),nA=0;
+list.forEach(function(e){if(active(e))nA++});
+var shown=list.filter(function(e){return TYPES[e.type]&&!off[e.type]&&(filter==="all"||active(e))});
+
+BASE_PINS.forEach(function(n){
+var p=COORDS[n];
+if(!p)return;
+var ic=L.divIcon({
+className:"",
+iconSize:[0,0],
+html:'<div class="city-pin"><i></i><span>'+n+'</span></div>'
+});
+L.marker([p[1],p[0]],{icon:ic,interactive:false,zIndexOffset:-100}).addTo(cityLayer);
+});
+
+var seen={},selE=null;
+shown.forEach(function(e){
+var aid=areaId(e);
+if(seen[aid])return;
+seen[aid]=1;
+
+var c=resolveCoords(e);
+if(!c)return;
+var T=TYPES[e.type];
+var a=active(e);
+var col=live(e)?T.c:"var(--gray)";
+
+if(isZoneVisible(e)){
+var zColor=ZONE_COLORS[T.zone];
+var isClear=e.type==="clear";
+var gj=ensureGeoBoundary(e);
+if(gj){
+var poly=L.geoJSON(gj,{
+style:{
+color:zColor,
+weight:e.areaType==="district"?2.4:2.0,
+opacity:isClear?0.7:0.95,
+fillColor:zColor,
+fillOpacity:isClear?0.22:0.30,
+dashArray:isClear?"5 4":null
+}
+}).addTo(zoneLayer);
+poly.on("click",function(ev){
+L.DomEvent.stopPropagation(ev);
+sel=e.id;
+render();
+});
+}
+}
+
+var html='<div class="sig-mk">'
++(a?'<div class="pulse" style="background:'+col+'"></div>':'')
++'<div class="badge" style="background:'+col+'"><svg viewBox="0 0 24 24"><use href="#i-'+e.type+'"/></svg></div>'
++'</div>';
+var mkIcon=L.divIcon({className:"",html:html,iconSize:[30,30],iconAnchor:[15,15]});
+var marker=L.marker([c[1],c[0]],{icon:mkIcon,zIndexOffset:a?200:50}).addTo(markerLayer);
+
+if(sel===e.id)selE=e;
+marker.on("click",function(ev){
+L.DomEvent.stopPropagation(ev);
+sel=e.id;
+render();
+});
+});
+
+if(!selE&&sel){
+var f=events.filter(function(x){return x.id===sel})[0];
+if(f&&seen[areaId(f)])sel=null;
+}
+popup(selE);
+document.getElementById("nA").textContent=nA;
+
+var Lbox=document.getElementById("list");Lbox.innerHTML="";
+var A=shown.filter(active),O=shown.filter(function(e){return !active(e)});
+if(!A.length&&!O.length){
+var emp=document.createElement("div");
+emp.className="empty";
+emp.textContent="Активных оповещений по России сейчас нет";
+Lbox.appendChild(emp);
+return;
+}
+if(A.length){var h=document.createElement("div");h.className="gh";h.textContent="Сейчас";Lbox.appendChild(h);A.forEach(function(e){Lbox.appendChild(item(e))})}
+if(O.length){var h2=document.createElement("div");h2.className="gh";h2.textContent="Ранее (отбой / завершено)";Lbox.appendChild(h2);O.forEach(function(e){Lbox.appendChild(item(e))})}
+}
+
+function setF(f){filter=f;document.getElementById("fAll").className=f==="all"?"on":"";document.getElementById("fAct").className=f==="act"?"on":"";render()}
+document.getElementById("fAll").onclick=function(){setF("all")};
+document.getElementById("fAct").onclick=function(){setF("act")};
+
+/* Модальное окно информации о проекте */
+var infoModal=document.getElementById("infoModal");
+function openInfo(){infoModal.classList.add("open")}
+function closeInfo(){infoModal.classList.remove("open")}
+document.getElementById("infoBtn").onclick=openInfo;
+document.getElementById("infoClose").onclick=closeInfo;
+infoModal.onclick=function(ev){if(ev.target===infoModal)closeInfo()};
+document.addEventListener("keydown",function(ev){if(ev.key==="Escape"&&infoModal.classList.contains("open"))closeInfo()});
+
+/* Счётчик посетителей на сайте (читает поле online из alerts.json / online.json либо считает активные вкладки в браузере) */
+var backendOnline=null;
+var TAB_KEY="signal_active_tabs_v1";
+var tabId="t_"+Math.random().toString(36).slice(2,10);
+
+function updateLocalTabs(){
+if(backendOnline!==null)return;
+try{
+var raw=localStorage.getItem(TAB_KEY);
+var map=raw?JSON.parse(raw):{};
+var ts=now();
+map[tabId]=ts;
+var count=0;
+Object.keys(map).forEach(function(k){
+if(ts-map[k]>35000)delete map[k];
+else count++;
+});
+localStorage.setItem(TAB_KEY,JSON.stringify(map));
+document.getElementById("nOnline").textContent=Math.max(1,count);
+}catch(err){
+document.getElementById("nOnline").textContent="1";
+}
+}
+
+window.addEventListener("beforeunload",function(){
+try{
+var raw=localStorage.getItem(TAB_KEY);
+if(!raw)return;
+var map=JSON.parse(raw);
+delete map[tabId];
+localStorage.setItem(TAB_KEY,JSON.stringify(map));
+}catch(err){}
+});
+
+function setOnlineCount(val){
+if(typeof val==="number"&&isFinite(val)&&val>=0){
+backendOnline=Math.round(val);
+document.getElementById("nOnline").textContent=backendOnline;
+}
+}
+
+function fetchOnline(){
+if(!ONLINE_URL)return;
+fetch(ONLINE_URL+"?t="+now(),{cache:"no-store"})
+.then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+.then(function(d){
+if(d&&typeof d.online==="number")setOnlineCount(d.online);
+})
+.catch(function(){});
+}
+
+/* Автоматическая загрузка данных из alerts.json */
+function fetchAlerts(){
+if(!DATA_URL)return;
+fetch(DATA_URL+"?t="+now(),{cache:"no-store"})
+.then(function(r){
+if(!r.ok)throw new Error("HTTP "+r.status);
+return r.json();
+})
+.then(function(data){
+if(Array.isArray(data)){
+events=data;
+}else if(data&&Array.isArray(data.events)){
+events=data.events;
+if(typeof data.online==="number")setOnlineCount(data.online);
+}
+document.getElementById("syncLbl").textContent="В эфире";
+render();
+})
+.catch(function(){
+document.getElementById("syncLbl").textContent="Ожидание данных";
+});
+}
+
+/* Программный интерфейс для прямой передачи событий */
+window.SignalAPI={
+setEvents:function(arr){if(Array.isArray(arr)){events=arr;render();}},
+addEvent:function(ev){if(ev&&ev.type){events.push(ev);render();}},
+clearEvents:function(){events=[];sel=null;render();},
+setOnline:function(n){setOnlineCount(n);}
+};
+
+setInterval(function(){
+render();
+updateLocalTabs();
+},15000);
+setInterval(fetchAlerts,POLL_MS);
+setInterval(fetchOnline,POLL_MS);
+
+try{
+chips();
+updateLocalTabs();
+render();
+fetchAlerts();
+fetchOnline();
+}catch(err){
+var m=document.createElement('pre');
+m.style.cssText='color:#d92d20;white-space:pre-wrap;font-size:12px';
+m.textContent='Ошибка: '+err.message;
+document.querySelector('.app').appendChild(m);
+}
+</script>
+</body>
+</html>
